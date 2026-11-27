@@ -20,6 +20,12 @@ data/
 eval/data/labels.jsonl
 eval/data/feedback.jsonl
 
+# ---- Hope-mini (models and personal training data) ----
+hope-mini/out/
+hope-mini/results/
+*.gguf
+*.safetensors
+
 # ---- Python ----
 __pycache__/
 *.py[cod]

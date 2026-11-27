@@ -1,0 +1,15 @@
+{"question": "Can Sam go running?", "as_of": "2026-01-25", "expected": "f1"}
+{"question": "Can Sam go running?", "as_of": "2026-02-20", "expected": "f2"}
+{"question": "Is Sam allowed to do sprints and races?", "as_of": "2026-04-01", "expected": "f3"}
+{"question": "Where does Sam stand with Acme?", "as_of": "2026-01-20", "expected": "f4"}
+{"question": "Where does Sam stand with Acme?", "as_of": "2026-02-05", "expected": "f5"}
+{"question": "Where does Sam stand with Acme?", "as_of": "2026-03-01", "expected": "f6"}
+{"question": "Did Globex reply to Sam's application?", "as_of": "2026-03-05", "expected": "f7"}
+{"question": "Did Globex reply to Sam's application?", "as_of": "2026-03-20", "expected": "f8"}
+{"question": "Is Sam's work permit approved?", "as_of": "2026-02-01", "expected": "f9"}
+{"question": "Is Sam's work permit approved?", "as_of": "2026-03-10", "expected": "f10"}
+{"question": "Who is Sam's thesis advisor?", "as_of": "2026-02-01", "expected": "f11"}
+{"question": "Who is Sam's thesis advisor?", "as_of": "2026-03-05", "expected": "f12"}
+{"question": "How much is Sam's rent?", "as_of": "2026-02-01", "expected": "f14"}
+{"question": "How much is Sam's rent?", "as_of": "2026-03-15", "expected": "f15"}
+{"question": "Where does Sam like to study?", "as_of": "2026-03-15", "expected": "f13"}

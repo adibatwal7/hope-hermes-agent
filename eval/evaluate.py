@@ -113,9 +113,11 @@ def main():
     print(report("title-only", ranked_order(rows, profile, title_only(weights)), args.k))
 
     _, excluded = rank(rows, profile, weights)
-    for job, why in excluded:
-        if job.get("label") == 1:
-            print(job["title"], "|", job["company"], "|", why)
+    removed = [(job, why) for job, why in excluded if job.get("label") == 1]
+    if removed:
+        print("\nGood fits removed by hard filters:")
+        for job, why in removed:
+            print(f"  {job['title']} | {job['company']} | {why}")
 
     if args.errors:
         kept, _ = rank(rows, profile, weights)
@@ -132,8 +134,13 @@ def main():
                 print(f"       {'; '.join(reasons)}")
 
     if args.bootstrap:
-        mean, lo, hi = bootstrap_ap_diff(rows, profile, weights)
-        print(f"AP diff = {mean:+.3f} (95% CI {lo:+.3f} to {hi:+.3f})")
+        # Report the point estimate on the real data, with the bootstrap
+        # percentile interval around it (the mean of resampled differences is
+        # a different, biased quantity, so it isn't shown).
+        point = (average_precision(ranked_order(rows, profile, weights))
+                 - average_precision(ranked_order(rows, profile, title_only(weights))))
+        _, lo, hi = bootstrap_ap_diff(rows, profile, weights)
+        print(f"AP diff = {point:+.3f} (95% CI {lo:+.3f} to {hi:+.3f})")
 
 
 if __name__ == "__main__":

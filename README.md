@@ -1,123 +1,193 @@
 <img width="1672" height="941" alt="hermes-agent-thumb" src="https://github.com/user-attachments/assets/2bf2a3e0-1aeb-4d81-9849-5dc65c3e36a4" />
 
-# H.O.P.E — a personal AI agent
+# H.O.P.E: a personal AI agent that's measured, not just built
 
-Hope is my personal AI agent. It runs 24/7 on a VPS, talks to me on Telegram,
-reads my Notion through MCP, and gains new skills one at a time — each one
-evaluated before I trust it.
+Hope is my personal AI agent. She runs 24/7 on a VPS, talks to me on
+Telegram, reads my Notion through MCP, and gains skills one at a time. Each
+skill ships with an evaluation, and every number in this README was measured
+(see [docs/results.md](docs/results.md)).
 
 > Hope runs on [Hermes Agent](https://github.com/NousResearch/hermes-agent), an
-> open-source agent framework by Nous Research. **This repo contains only the
-> parts I designed and built on top of it:** custom skills, the evaluation
-> harness, and Hope's operating rules.
+> open-source agent framework by Nous Research. **This repo contains only what
+> I designed and built on top of it:** the skills, a small retrieval engine,
+> the evaluation harnesses, the fine-tuning pipeline, and Hope's operating rules.
 
-## What works today
+## What's in here
 
-**Job discovery skill.** Every weekday at 8:30 AM ET, Hope fetches new postings
-from 30 companies' public job boards, ranks them against my profile, and sends
-me the top picks on Telegram — each with the reasons it scored where it did.
+| Part | What it does | Status |
+|---|---|---|
+| [Job discovery](skills/job-discovery) | Weekday 8:30 AM briefing: new roles from 30 companies' public job boards, ranked with a reason for every point | **Live**, evaluated on 154 hand-labelled postings |
+| [RAG engine](rag) | Chunking, BM25, embeddings, hybrid search (Reciprocal Rank Fusion), ranking metrics; shared by the skills below | Built and unit-tested; SciFact benchmark not run yet |
+| [Prior-Art Radar](skills/prior-art-radar) | Weekly arXiv + PubMed scan for papers that overlap my lab's research method, with the matching claim and sentence | Built; parsing and ranking unit-tested on fixtures; not yet run live |
+| [Time-aware memory](skills/memory) | Dated facts where newer facts replace older ones, so a question about a changing status never gets last month's answer | Built and unit-tested; real eval set not written yet |
+| [Hope-mini](hope-mini) | QLoRA fine-tune of a ~1.5B model for easy messages, plus a router that keeps hard ones on the cloud model | Code written; data prep, routing proxy and label masking unit-tested; **not trained yet** |
+| [SOUL](soul/SOUL.template.md) | Hope's rules: honesty, approval before any irreversible action, prompt-injection defence | In use |
 
-    ✨ 5 new roles (of 41 new · 6,632 fetched)
+## Architecture
 
-    1. Software Engineer, New Grad — scaleai (7.0)
-       title matches 'new grad'; 4 skills: python, typescript, react, rag;
-       entry-level (new grad)
-       https://...
+    Telegram ──▶ Hermes Agent (Docker on a Hostinger VPS) ──▶ OpenRouter (DeepSeek V4 Pro)
+                   │   ▲                                         ▲
+                   │   └── Notion (MCP)                          │ fallback
+                   │                                     hope-mini/router.py ──▶ Hope-mini (llama.cpp, CPU)
+                   ▼
+            Hermes cron + skills (this repo)
+            ├── job-discovery ──▶ Greenhouse · Lever · Ashby APIs ──▶ rank.py ──▶ SQLite "seen"
+            ├── prior-art-radar ──▶ arXiv · PubMed ──▶ rag/ hybrid search ──▶ weekly digest
+            └── time-aware-memory ──▶ SQLite facts (date, key) ──▶ rag/ search, as-of filter
+                                    │
+            eval/ + tests/ ─────────┘  labelled data, metrics, bootstrap CIs, 54 unit tests
 
-## How it works
+## Skill 1: job discovery (live)
 
-    Hermes cron (weekdays 8:30 ET)
-            │
-            ▼
-    sources.py ──▶ Greenhouse · Lever · Ashby public APIs
-            │        one normalized Job shape; a failing board never stops the run
-            ▼
-    discover.py ─▶ SQLite "seen" table → only postings I haven't seen before
-            │
-            ▼
-    rank.py ─────▶ hard filters (seniority, clearance, internships)
-            │      + weighted signals: title, skills (capped), entry-level, location
-            ▼
-    Telegram report, with a reason for every point
+A real morning message:
 
-**Design choices**
+    1. Solutions Engineer — databricks (New York City, New York · Chicago, Illinois)
+       score 7.0: title matches 'solutions engineer'; 3 skills: python, sql, agent;
+       entry-level (recent graduate); preferred location: new york
+       https://databricks.com/company/careers/open-positions/job?gh_jid=8886384002
 
-- **Explainable over clever.** A weighted-signal ranker is the baseline any
-  embedding or LLM ranker has to beat on the same labels.
-- **Config, not code.** Titles, skills, companies and weights live in
-  `config.json` (private); `config.example.json` shows the shape.
-- **Whole-word matching.** Text is normalized and padded, so `rag` matches
-  "RAG" but not "storage".
-- **Untrusted input.** Job descriptions are treated as data, never as
-  instructions to the agent.
+How it works: three ATS APIs are normalized into one job shape, already-seen
+postings are skipped via SQLite, hard filters drop senior and ineligible roles
+("Remote - Brazil" counts as Brazil, not remote), weighted signals score the
+rest, and the same role posted in several cities is collapsed into one line.
 
-## Evaluation
+**Evaluation.** I labelled postings blind to score ("would I apply today?"),
+tuned on a dev set, then evaluated once on a frozen held-out set.
 
-I hand-labelled real postings with one question — *would I apply to this
-today?* — and measured how well the ranker puts good fits at the top,
-compared with a baseline that uses only title matching.
+| Set | Postings | Ranker AP | Title-only baseline AP | AP diff (95% bootstrap CI) |
+|---|---|---|---|---|
+| Dev (used for tuning) | 94 | 0.75 | 0.64 | +0.10 (+0.01 to +0.29) |
+| Held-out | 60 | 0.93 | 0.88 | +0.05 (−0.01 to +0.22) |
 
-- **Sampling:** stratified (ranker's top 25, a random 25 from the rest, 10
-  filtered-out jobs), shuffled, and labelled blind to score.
-- **Metrics:** precision@k, recall@k, average precision (AP).
-- **Protocol:** tuned on a dev set, then evaluated once on a frozen held-out
-  set with no overlapping postings.
+What error analysis found: **feature leakage** ("stripe" in my skills list
+gave every Stripe posting a free match on the company name), **skill
+stuffing** (buzzword-heavy descriptions outranked better fits), an
+under-weighted **entry-level signal**, a tokenizer edge case (`Staff+`
+slipped past the `staff` filter; now its own filter term), and a **silent cron
+failure** after daylight saving ended (fixed by scheduling at both UTC
+offsets).
 
-| Set | Postings | Good fits | Ranker AP | Title-only AP | AP diff (95% bootstrap CI) |
-| --- | --- | --- | --- | --- | --- |
-| Dev (used for tuning) | 94 | 29 | 0.74 | 0.62 | +0.12 (+0.01 to +0.31) |
-| Held-out (frozen) | 60 | 30 | 0.95 | 0.91 | +0.05 (−0.01 to +0.24) |
+Honest limits: one labeller; small samples; the held-out gain is positive but
+not significant at n = 60; each sample includes the ranker's own top 25, which
+favours the ranker over the baseline; and one role (same company and title)
+appears in both sets as separate postings.
 
-**What error analysis found and fixed**
+## Skill 2: Prior-Art Radar
 
-- **Feature leakage:** "stripe" was in my skills list, so every Stripe posting
-  scored a free skill match on the company name.
-- **Skill stuffing:** long descriptions listing every buzzword outranked
-  better-fitting roles; capping the skill bonus fixed most of it.
-- **Under-weighted seniority fit:** new-grad roles sat below the top 10;
-  entry-level wording now carries more weight.
+Early in a lab project I found, by hand, two published papers that overlapped
+the contribution we were planning, and we redirected before building it. The
+radar does that search weekly:
 
-**Honest limits:** one labeller; small samples; the held-out gain is
-positive but its confidence interval crosses zero at n = 60; scores tie near
-the top-10 cut-off. Full history: [docs/results.md](docs/results.md).
+1. Fetch the last two weeks of arXiv and PubMed for the method's topic.
+2. Rank every abstract against each claim of the method (kept in a private
+   config) with hybrid search: BM25 and embeddings fused by RRF. A paper that
+   matches several claims beats one that matches a single claim weakly.
+3. Report the closest few, each with the claim it matches and the abstract
+   sentence that matches it. It reports similarity, not overlap: deciding
+   whether a paper actually overlaps is left to me.
+
+**Time-travel evaluation:** give the radar the literature from before those
+two papers appeared, add them to the pool, and see where they rank. This
+reuses a real discovery as ground truth.
+
+## Skill 3: time-aware memory
+
+Plain RAG over personal notes retrieves outdated facts as confidently as
+current ones. Every fact here has a date and, for things that change, a key
+(`job.acme-mle`, `research.method-notes`). As of any date, only the newest fact
+per key is visible, and the facts the LLM answers from carry their dates.
+
+    $ memory.py ask "Should I follow up with Acme?" --as-of 2026-10-20
+      [F1] 2026-10-05 (job.acme-mle) Applied to Acme for the ML engineer role
+    $ memory.py ask "Should I follow up with Acme?" --as-of 2026-10-20 --naive
+      [F1] 2026-10-05 (job.acme-mle) Applied to Acme for the ML engineer role
+      [F2] 2026-11-20 (job.acme-mle) Acme rejected me after the final round   ← a fact from the future
+
+The evaluation compares naive and time-aware retrieval on dated questions
+(accuracy@1, recall@3, and **stale@1**: how often the top fact is the right
+topic from the wrong time).
+
+## Hope-mini: QLoRA + routing
+
+Most messages to an agent are short ("thanks", "done with my workout"), and
+paying a frontier model for them wastes money. The pipeline:
+
+1. Distill replies in Hope's voice.
+2. Scrub secrets and PII.
+3. QLoRA-fine-tune Qwen2.5-1.5B: 4-bit NF4 base, rank-16 adapters, loss on
+   the reply only.
+4. Export it to GGUF for CPU.
+5. Route easy turns to it through an OpenAI-compatible proxy, with automatic
+   fallback to the cloud model.
+
+The evaluation is a pairwise LLM judge run in both orders, to cancel position
+bias, plus rule checks for false action claims and skipped approvals. It
+isn't trained yet, so there are no results to claim.
 
 ## Run it
 
-Python 3.10+, standard library only.
+Python 3.10+. Everything except embeddings and training uses the standard library.
 
-    cp skills/job-discovery/config.example.json skills/job-discovery/config.json
-    python3 skills/job-discovery/scripts/discover.py --dry-run --top 10
+```bash
+pip install numpy                                 # the only test dependency
+python -m unittest discover -s tests              # 54 tests, offline
 
-    # Evaluation
-    python3 eval/export_sample.py                 # sample postings to label
-    python3 eval/label.py                         # y / n / skip / quit, resumable
-    python3 eval/evaluate.py --errors --bootstrap
+# Job discovery
+cp skills/job-discovery/config.example.json skills/job-discovery/config.json
+python3 skills/job-discovery/scripts/discover.py --dry-run --top 10
+python3 eval/evaluate.py --bootstrap
+
+# Retrieval benchmark (downloads SciFact + MiniLM once)
+pip install -r requirements.txt
+python -m rag.benchmark
+
+# Prior-Art Radar (copy the example config and describe your method)
+python3 skills/prior-art-radar/scripts/radar.py --dry-run
+python3 skills/prior-art-radar/scripts/timetravel.py
+
+# Memory
+python3 skills/memory/scripts/memory.py add "..." --key topic.status
+python3 skills/memory/scripts/memory.py ask "..." --as-of 2026-11-01
+python3 eval/memory_eval.py
+```
+
+Server deployment (Hermes container, permissions, cron schedules that survive
+daylight saving): [deploy/README.md](deploy/README.md).
 
 ## Repo layout
 
-    skills/job-discovery/   SKILL.md, config example, scripts (fetch, rank, discover)
-    eval/                   sampling, labelling and evaluation tools
-    docs/results.md         every evaluation run, including what didn't help
-    soul/SOUL.template.md   Hope's values: honesty, approval gates, injection defence
+    rag/                    chunk, text, bm25, embed, index (hybrid/RRF), metrics, llm client, benchmark
+    skills/job-discovery/   ATS fetchers, ranker, daily discovery
+    skills/prior-art-radar/ arXiv/PubMed fetchers, radar, time-travel eval
+    skills/memory/          time-aware memory store + CLI, synthetic example set
+    hope-mini/              data prep, QLoRA training, merge/export, router, judge eval
+    eval/                   job-ranker and memory evaluations
+    tests/                  unit tests for the core logic (no network needed)
+    deploy/                 server notes and Hermes cron wrappers
+    docs/results.md         every measured result, including what didn't help
 
 ## Principles
 
 - **Approval before action.** Hope never sends, applies, deletes or pays
   without my explicit yes.
-- **Measured, not claimed.** No quality claim without an evaluation on
-  labelled data.
+- **Measured, not claimed.** No quality claim without an evaluation on held-out data.
+- **Untrusted input is data.** Job posts, abstracts and web pages never give
+  Hope instructions.
+- **Private stays private.** Configs with personal or unpublished research
+  details, labels and memories are gitignored.
 
 ## Roadmap
 
-- [x] Job discovery skill, running daily
-- [x] Evaluation harness with held-out test and bootstrap CIs
-- [ ] Collapse duplicate postings across locations
-- [ ] Unit tests
-- [ ] Embedding-based ranker, evaluated against the same labels
+- [x] Job discovery, running daily, evaluated with a held-out set and bootstrap CIs
+- [x] RAG engine with hybrid search and ranking metrics
+- [x] Prior-Art Radar, time-aware memory, Hope-mini pipeline
+- [x] Unit tests for the core logic (pass on Python 3.10 and 3.13)
+- [ ] Run the SciFact benchmark and the radar time-travel test
+- [ ] 50 real dated questions for the memory eval
+- [ ] Train Hope-mini and evaluate it against the cloud model
 - [ ] Outreach drafts with a human approval gate
-- [ ] Temporal memory and retrieval over my notes
 - [ ] Voice and a 3D avatar (Blender + React Three Fiber)
 
 ## Author
 
-Aditya Batwal — [GitHub](https://github.com/adibatwal7) · [LinkedIn](https://linkedin.com/in/adityabatwal)
+Aditya Batwal · [GitHub](https://github.com/adibatwal7) · [LinkedIn](https://linkedin.com/in/adityabatwal)

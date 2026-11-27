@@ -1,0 +1,7 @@
+# GPU training only (Colab). Not needed on the server or for the rest of the repo.
+torch
+transformers>=4.46,<6
+peft>=0.13
+bitsandbytes>=0.44
+accelerate>=1.0
+datasets>=3.0

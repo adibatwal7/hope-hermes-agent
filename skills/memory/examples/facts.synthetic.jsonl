@@ -1,0 +1,15 @@
+{"ref": "f1", "key": "knee.status", "date": "2026-01-10", "text": "Sam twisted a knee playing football; the doctor said no running for four weeks."}
+{"ref": "f2", "key": "knee.status", "date": "2026-02-12", "text": "Follow-up: knee healed, Sam is cleared to run again but should avoid sprints until March."}
+{"ref": "f3", "key": "knee.status", "date": "2026-03-20", "text": "Physio cleared Sam for full training including sprints and races."}
+{"ref": "f4", "key": "job.acme", "date": "2026-01-15", "text": "Sam applied to Acme for the data engineer role."}
+{"ref": "f5", "key": "job.acme", "date": "2026-02-01", "text": "Acme invited Sam to a technical interview for the data engineer role."}
+{"ref": "f6", "key": "job.acme", "date": "2026-02-20", "text": "Acme rejected Sam after the final interview for the data engineer role."}
+{"ref": "f7", "key": "job.globex", "date": "2026-02-25", "text": "Sam applied to Globex for a machine learning engineer position."}
+{"ref": "f8", "key": "job.globex", "date": "2026-03-15", "text": "Globex made Sam an offer for the machine learning engineer position, deadline March 30."}
+{"ref": "f9", "key": "visa.status", "date": "2026-01-05", "text": "Sam's work permit application is pending with no decision yet."}
+{"ref": "f10", "key": "visa.status", "date": "2026-03-01", "text": "Sam's work permit was approved and the card arrived."}
+{"ref": "f11", "key": "thesis.advisor", "date": "2026-01-08", "text": "Sam's thesis advisor is Professor Lee."}
+{"ref": "f12", "key": "thesis.advisor", "date": "2026-02-28", "text": "Professor Lee went on sabbatical; Sam's thesis advisor is now Professor Okafor."}
+{"ref": "f13", "key": null, "date": "2026-01-20", "text": "Sam's favourite study spot is the third floor of the engineering library."}
+{"ref": "f14", "key": "rent", "date": "2026-01-01", "text": "Sam's monthly rent is 1200 dollars."}
+{"ref": "f15", "key": "rent", "date": "2026-03-01", "text": "The landlord raised Sam's monthly rent to 1350 dollars."}

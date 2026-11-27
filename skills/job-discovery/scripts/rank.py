@@ -29,17 +29,15 @@ def score_job(job, profile, weights):
         if has(title, term):
             return 0.0, [], f"title contains '{term}'"
 
-    allowed = profile.get("allowed_location_terms", [])
+    # Eligibility: drop a job only when its location is known, names a
+    # blocked place, and names no allowed place. "Remote" alone doesn't make a
+    # job eligible ("Remote - Brazil"), so it doesn't count as a place here.
+    places = [t for t in profile.get("allowed_location_terms", []) if t != "remote"]
     blocked = profile.get("blocked_location_terms", [])
-
-    if location.strip() == "":
-        pass
-    elif any(has(location, t) for t in allowed):
-        pass
-    elif any(has(location, t) for t in blocked):
+    if (location.strip()
+            and any(has(location, t) for t in blocked)
+            and not any(has(location, t) for t in places)):
         return 0.0, [], f"location '{job['location']}' not eligible"
-    else:
-        pass
 
     score = 0.0
 

@@ -3,14 +3,18 @@ import re
 
 
 def split_words(text):
+    """Whitespace-split `text`, dropping empty strings. None -> []."""
     if text is None:
         return []
-    words = re.split(r"\s+", text)
-    return [word for word in words if word]
+    return [word for word in re.split(r"\s+", text) if word]
 
 
 def chunk_text(text, size=200, overlap=40):
-    """Return a list of chunk strings, each `size` words, overlapping by `overlap`."""
+    """Return chunks of `size` words that overlap by `overlap` words.
+
+    Every word lands in at least one chunk, and no chunk is a strict subset
+    of the one before it.
+    """
     if overlap >= size:
         raise ValueError("overlap must be less than size")
     words = split_words(text)
@@ -19,27 +23,22 @@ def chunk_text(text, size=200, overlap=40):
     step = size - overlap
     chunks = []
     for start in range(0, len(words), step):
-        chunks.append(" ".join(words[start : start + size]))
-        if start + size >= len(words):   # this window reached the last word
+        chunks.append(" ".join(words[start:start + size]))
+        if start + size >= len(words):  # this window reached the last word
             break
-    return chunks   
-    
+    return chunks
 
 
 def chunk_document(doc, size=200, overlap=40):
     """doc = {"id", "title", "text", "date", "source"} -> list of chunk dicts."""
-    chunks = []
-    for i, chunk in enumerate(chunk_text(doc["text"], size, overlap)):
-        chunks.append(
-            {
-                "chunk_id": f"{doc['id']}#{i}",
-                "doc_id": doc["id"],
-                "title": doc.get("title"),
-                "date": doc.get("date"),
-                "source": doc.get("source"),
-                "text": chunk,
-            }
-        )
-    return chunks
-    
-
+    return [
+        {
+            "chunk_id": f"{doc['id']}#{i}",
+            "doc_id": doc["id"],
+            "title": doc.get("title"),
+            "date": doc.get("date"),
+            "source": doc.get("source"),
+            "text": chunk,
+        }
+        for i, chunk in enumerate(chunk_text(doc.get("text"), size, overlap))
+    ]

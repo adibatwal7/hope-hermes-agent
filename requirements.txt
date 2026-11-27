@@ -1,3 +1,6 @@
-numpy==2.5.5
-rank-bm25==0.2.2
-sentence-transformers==6.3.0
+# Everything except semantic search runs on the Python standard library.
+# These two enable embeddings (Index with an embedder, rag.benchmark, the
+# radar's and memory's semantic mode). On a CPU-only server, install torch
+# first from https://download.pytorch.org/whl/cpu to skip the CUDA download.
+numpy>=1.26
+sentence-transformers>=3.0

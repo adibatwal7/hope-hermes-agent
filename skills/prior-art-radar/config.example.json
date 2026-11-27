@@ -1,0 +1,30 @@
+{
+    "_comment": "Copy to config.json (gitignored) and describe YOUR method there. Unpublished research details belong only in config.json, never in this example.",
+    "method": {
+        "name": "example method",
+        "claims": [
+            "Self-supervised contrastive pretraining learns EEG representations without labels.",
+            "The pretrained encoder transfers to sleep staging with few labelled recordings.",
+            "Augmentations include channel dropout and temporal cropping of EEG windows."
+        ]
+    },
+    "queries": {
+        "arxiv": [
+            "abs:EEG AND abs:contrastive",
+            "abs:EEG AND abs:\"self-supervised\""
+        ],
+        "pubmed": [
+            "EEG[tiab] AND (contrastive[tiab] OR self-supervised[tiab])"
+        ]
+    },
+    "lookback_days": 14,
+    "max_per_query": 100,
+    "top_n": 5,
+    "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "min_cosine": 0.35,
+    "timetravel": {
+        "start": "2024-01-01",
+        "end": "2025-06-30",
+        "ground_truth": []
+    }
+}
