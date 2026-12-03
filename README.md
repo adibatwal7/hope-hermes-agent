@@ -17,9 +17,9 @@ skill ships with an evaluation, and every number in this README was measured
 | Part | What it does | Status |
 |---|---|---|
 | [Job discovery](skills/job-discovery) | Weekday 8:30 AM briefing: new roles from 29 companies' public job boards, ranked with a reason for every point | **Live**, evaluated on 154 hand-labelled postings |
-| [RAG engine](rag) | Chunking, BM25, embeddings, hybrid search (Reciprocal Rank Fusion), ranking metrics; shared by the skills below | Built and unit-tested; SciFact benchmark not run yet |
-| [Prior-Art Radar](skills/prior-art-radar) | Weekly arXiv + PubMed scan for papers that overlap my lab's research method, with the matching claim and sentence | Built; parsing and ranking unit-tested on fixtures; not yet run live |
-| [Time-aware memory](skills/memory) | Dated facts where newer facts replace older ones, so a question about a changing status never gets last month's answer | Built and unit-tested; real eval set not written yet |
+| [RAG engine](rag) | Chunking, BM25, embeddings, hybrid search (Reciprocal Rank Fusion), ranking metrics; shared by the skills below | Benchmarked on BEIR SciFact: hybrid nDCG@10 0.703 vs 0.685 keyword, 0.648 embeddings |
+| [Prior-Art Radar](skills/prior-art-radar) | Weekly arXiv + PubMed scan for papers that overlap my lab's research method, with the matching claim and sentence | Deployed on the server with a weekly Monday schedule; time-travel eval not run yet |
+| [Time-aware memory](skills/memory) | Dated facts where newer facts replace older ones, so a question about a changing status never gets last month's answer | Deployed as a Hope skill; real eval set not written yet |
 | [Hope-mini](hope-mini) | QLoRA fine-tune of a ~1.5B model for easy messages, plus a router that keeps hard ones on the cloud model | Code written; data prep, routing proxy and label masking unit-tested; **not trained yet** |
 | [SOUL](soul/SOUL.template.md) | Hope's rules: honesty, approval before any irreversible action, prompt-injection defence | In use |
 
@@ -182,7 +182,8 @@ daylight saving): [deploy/README.md](deploy/README.md).
 - [x] RAG engine with hybrid search and ranking metrics
 - [x] Prior-Art Radar, time-aware memory, Hope-mini pipeline
 - [x] Unit tests for the core logic (pass on Python 3.10 and 3.13)
-- [ ] Run the SciFact benchmark and the radar time-travel test
+- [x] SciFact retrieval benchmark (keyword vs embeddings vs hybrid)
+- [ ] Radar time-travel test
 - [ ] 50 real dated questions for the memory eval
 - [ ] Train Hope-mini and evaluate it against the cloud model
 - [ ] Outreach drafts with a human approval gate

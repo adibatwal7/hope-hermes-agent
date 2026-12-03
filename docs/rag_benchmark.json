@@ -1,0 +1,26 @@
+{
+  "dataset": "BEIR/scifact test",
+  "n_queries": 300,
+  "n_docs": 5183,
+  "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+  "results": {
+    "keyword": {
+      "ndcg@10": 0.6854218545958645,
+      "recall@10": 0.8112777777777778,
+      "mrr@10": 0.6518677248677249,
+      "ms_per_query": 5.746895693334106
+    },
+    "semantic": {
+      "ndcg@10": 0.6484032131749053,
+      "recall@10": 0.7883333333333333,
+      "mrr@10": 0.606845238095238,
+      "ms_per_query": 12.773809443333448
+    },
+    "hybrid": {
+      "ndcg@10": 0.7032402724085115,
+      "recall@10": 0.8262222222222223,
+      "mrr@10": 0.6724246031746032,
+      "ms_per_query": 13.492540280000563
+    }
+  }
+}

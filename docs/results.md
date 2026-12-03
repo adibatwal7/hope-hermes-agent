@@ -62,15 +62,23 @@ zero at n = 60: promising, not yet significant.
     python3 eval/evaluate.py --bootstrap
     python3 eval/evaluate.py --labels test_labels.jsonl --bootstrap
 
-## 2. Retrieval engine on BEIR SciFact (pending: run once)
+## 2. Retrieval engine on BEIR SciFact (measured)
 
-Keyword (BM25) vs semantic (MiniLM) vs hybrid (RRF) on SciFact's 300 test
-claims over 5,183 abstracts. Needs internet once to download the data and model:
+300 test claims over 5,183 scientific abstracts, expert relevance judgments.
+Embedder: sentence-transformers/all-MiniLM-L6-v2. Run on a MacBook CPU.
 
-    pip install -r requirements.txt
-    python -m rag.benchmark
+| Mode | nDCG@10 | Recall@10 | MRR@10 | ms/query |
+|---|---|---|---|---|
+| keyword (BM25, light stemming) | 0.685 | 0.811 | 0.652 | 6 |
+| semantic (MiniLM embeddings) | 0.648 | 0.788 | 0.607 | 13 |
+| hybrid (RRF of both) | **0.703** | **0.826** | **0.672** | 13 |
 
-Paste the printed table here. `docs/rag_benchmark.json` keeps the raw numbers.
+Hybrid is best on all three metrics, but the gain over keyword search is
+small (+0.018 nDCG@10) and per-query significance wasn't tested. On this
+scientific dataset, the small embedding model alone is weaker than keyword
+search; fusing them still helps.
+
+    python -m rag.benchmark        # raw numbers: docs/rag_benchmark.json
 
 ## 3. Time-aware memory (pending: needs a real question set)
 
