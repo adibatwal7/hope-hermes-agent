@@ -56,8 +56,8 @@ tuned on a dev set, then evaluated once on a frozen held-out set.
 
 | Set | Postings | Ranker AP | Title-only baseline AP | AP diff (95% bootstrap CI) |
 |---|---|---|---|---|
-| Dev (used for tuning) | 94 | 0.75 | 0.64 | +0.10 (+0.01 to +0.29) |
-| Held-out | 60 | 0.93 | 0.88 | +0.05 (−0.01 to +0.22) |
+| Dev (used for tuning) | 94 | 0.74 | 0.63 | +0.10 (+0.02 to +0.30) |
+| Held-out | 60 | 0.91 | 0.85 | +0.07 (−0.003 to +0.22) |
 
 What error analysis found: **feature leakage** ("stripe" in my skills list
 gave every Stripe posting a free match on the company name), **skill

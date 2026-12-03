@@ -24,6 +24,7 @@ and title) appears in both dev and held-out as separate postings.
 | tuned ranker | 1.00 | 0.70 | 0.74 | removed `stripe` from skills (company-name leakage), skills_cap 8→5, entry_level 1→2 |
 | + location eligibility filter | 1.00 | 0.70 | 0.72 | baseline drops to 0.60 too; 2 "yes" labels were UK roles |
 | + `staff+`/`senior+` filter, US state names allowed | 1.00 | 0.80 | 0.75 | baseline 0.40 → 0.60 p@5, AP 0.64; fixes found in dev error analysis |
+| + broader non-US blocklist (Denmark, Netherlands, China, ...) | 1.00 | 0.80 | 0.74 | baseline AP 0.63; an Aarhus role reached the live top 5; 1 more "yes" label (Amsterdam) now filtered |
 
 ### Held-out test: 60 postings, 30 good fits, no postings shared with dev, labelled after tuning
 
@@ -33,10 +34,12 @@ and title) appears in both dev and held-out as separate postings.
 | tuned ranker (frozen config) | 1.00 | 1.00 | 0.95 |
 | title-only + eligibility filter | 1.00 | 0.90 | 0.88 |
 | tuned ranker + eligibility filter | 1.00 | 1.00 | 0.93 |
+| title-only + broader blocklist | 1.00 | 0.90 | 0.85 |
+| tuned ranker + broader blocklist (current) | 1.00 | 1.00 | 0.91 |
 
 The eligibility filter is a product rule (only roles I can legally take), added
-after the test and not tuned on it. It costs AP because two jobs I labelled
-"yes" (London, Dublin) are outside the US: the labels answered "would I want
+after the test and not tuned on it. It costs AP because jobs I labelled
+"yes" outside the US (London, Dublin, later also China and Oslo) are filtered: the labels answered "would I want
 this?", the filter answers "can I take this?".
 
 p@5 and p@10 hit the ceiling for both systems on the held-out set, so AP is the
@@ -49,8 +52,8 @@ point estimate.
 
 | Set | Point diff | 95% CI |
 |---|---|---|
-| Dev (tuned on) | +0.10 | +0.01 to +0.29 |
-| Held-out | +0.05 | −0.01 to +0.22 |
+| Dev (tuned on) | +0.10 | +0.02 to +0.30 |
+| Held-out | +0.07 | −0.003 to +0.22 |
 
 The dev interval excludes zero, but dev was used for tuning, so it's
 optimistic. On held-out data the gain is positive but the interval crosses
