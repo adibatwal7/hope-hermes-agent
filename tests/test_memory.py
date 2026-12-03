@@ -5,7 +5,7 @@ from pathlib import Path
 
 import _paths
 from memory import (add_fact, all_facts, build_index, current_ids, import_notes,
-                    open_store, parse_note, retrieve)
+                    open_store, parse_note, retrieve, today)
 from memory_eval import EXAMPLES, load_jsonl, run
 
 FACTS = [
@@ -30,6 +30,23 @@ class TimeLogicTests(unittest.TestCase):
         naive = retrieve(idx, FACTS, q, "2026-10-20", k=3, time_aware=False)
         self.assertEqual([h.chunk["doc_id"] for h in aware], [1])
         self.assertTrue({2, 1} <= {h.chunk["doc_id"] for h in naive})  # naive sees the future too
+
+
+class TodayTests(unittest.TestCase):
+    def test_today_uses_the_configured_time_zone(self):
+        import os
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        old = os.environ.get("HOPE_TZ")
+        try:
+            for tz in ("America/New_York", "Asia/Kolkata"):
+                os.environ["HOPE_TZ"] = tz
+                self.assertEqual(today(), datetime.now(ZoneInfo(tz)).date().isoformat())
+        finally:
+            if old is None:
+                os.environ.pop("HOPE_TZ", None)
+            else:
+                os.environ["HOPE_TZ"] = old
 
 
 class StoreTests(unittest.TestCase):

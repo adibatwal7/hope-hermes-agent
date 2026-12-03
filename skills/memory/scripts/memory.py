@@ -19,7 +19,7 @@ import os
 import re
 import sqlite3
 import sys
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -33,6 +33,13 @@ from rag.embed import get_embedder  # noqa: E402
 from rag.index import Index  # noqa: E402
 
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def today():
+    """Today's date where Aditya lives, not where the server is (UTC). An
+    evening fact in New York must not be stamped with tomorrow's date."""
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo(os.environ.get("HOPE_TZ", "America/New_York"))).date().isoformat()
 
 
 # ------------------------------------------------------------------ store --
@@ -176,12 +183,12 @@ def main(argv=None):
     a = sub.add_parser("add", help="remember a dated fact")
     a.add_argument("text")
     a.add_argument("--key", help="what it's about, e.g. job.acme-mle (newer facts replace older ones)")
-    a.add_argument("--date", default=date.today().isoformat())
+    a.add_argument("--date", default=None, help="YYYY-MM-DD (default: today in HOPE_TZ)")
     a.add_argument("--source", default="manual")
 
     q = sub.add_parser("ask", help="retrieve facts true as of a date")
     q.add_argument("question")
-    q.add_argument("--as-of", default=date.today().isoformat())
+    q.add_argument("--as-of", default=None, help="YYYY-MM-DD (default: today in HOPE_TZ)")
     q.add_argument("--k", type=int, default=5)
     q.add_argument("--naive", action="store_true", help="ignore dates (baseline)")
     q.add_argument("--embedder", default=os.environ.get("HOPE_EMBEDDER", "none"))
@@ -196,6 +203,11 @@ def main(argv=None):
 
     args = ap.parse_args(argv)
     db = open_store(Path(args.db))
+
+    if getattr(args, "date", "unset") is None:
+        args.date = today()
+    if getattr(args, "as_of", "unset") is None:
+        args.as_of = today()
 
     if args.cmd == "add":
         fid = add_fact(db, args.text, args.date, args.key, args.source)

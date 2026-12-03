@@ -16,7 +16,7 @@ skill ships with an evaluation, and every number in this README was measured
 
 | Part | What it does | Status |
 |---|---|---|
-| [Job discovery](skills/job-discovery) | Weekday 8:30 AM briefing: new roles from 30 companies' public job boards, ranked with a reason for every point | **Live**, evaluated on 154 hand-labelled postings |
+| [Job discovery](skills/job-discovery) | Weekday 8:30 AM briefing: new roles from 29 companies' public job boards, ranked with a reason for every point | **Live**, evaluated on 154 hand-labelled postings |
 | [RAG engine](rag) | Chunking, BM25, embeddings, hybrid search (Reciprocal Rank Fusion), ranking metrics; shared by the skills below | Built and unit-tested; SciFact benchmark not run yet |
 | [Prior-Art Radar](skills/prior-art-radar) | Weekly arXiv + PubMed scan for papers that overlap my lab's research method, with the matching claim and sentence | Built; parsing and ranking unit-tested on fixtures; not yet run live |
 | [Time-aware memory](skills/memory) | Dated facts where newer facts replace older ones, so a question about a changing status never gets last month's answer | Built and unit-tested; real eval set not written yet |
@@ -35,7 +35,7 @@ skill ships with an evaluation, and every number in this README was measured
             ├── prior-art-radar ──▶ arXiv · PubMed ──▶ rag/ hybrid search ──▶ weekly digest
             └── time-aware-memory ──▶ SQLite facts (date, key) ──▶ rag/ search, as-of filter
                                     │
-            eval/ + tests/ ─────────┘  labelled data, metrics, bootstrap CIs, 54 unit tests
+            eval/ + tests/ ─────────┘  labelled data, metrics, bootstrap CIs, 55 unit tests
 
 ## Skill 1: job discovery (live)
 
@@ -130,7 +130,7 @@ Python 3.10+. Everything except embeddings and training uses the standard librar
 
 ```bash
 pip install numpy                                 # the only test dependency
-python -m unittest discover -s tests              # 54 tests, offline
+python -m unittest discover -s tests              # 55 tests, offline
 
 # Job discovery
 cp skills/job-discovery/config.example.json skills/job-discovery/config.json
